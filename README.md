@@ -27,6 +27,25 @@ Majora ReMasked builds on [tgacquin’s DekUI](https://github.com/tgacquin/mm3d-
 - Twilight Princess Link generated from your own GameCube Twilight Princess ROM, including action voices, matching high-resolution textures from subfolders, and an optional TP Master Sword and sheath.
 - Original green, blue, and red tunic variants, an optional Master Sword model and matching HUD icon, and matching textures from your own OoT3D texture pack when available.
 
+## Omega Edition
+
+The Android Omega Edition adds a memory-aware performance governor, a dark cyan/violet Material
+theme, and an in-game tier/FPS/available-RAM badge. The governor samples
+`ActivityManager.MemoryInfo.availMem` and selects Strict below 1.5 GiB, Balanced from 1.5–3 GiB,
+and Unrestricted above 3 GiB; its resolution scale follows the selected tier (1x/2x/3x). Android
+memory-trim callbacks force Strict mode and defer Dynarmic JIT-cache clearing to the emulation
+thread. Renderer texture-cache purging remains a TODO because its GL resources are render-thread
+owned.
+Dynarmic JIT caches created at each tier use 32/64/128 MiB limits.
+
+Omega also records bounded ARM execution transitions to `citra_jit_profile.dat`. Profile writes
+run in the background only after an idle window and when sampled process CPU use is below 50%.
+Dynarmic currently has no safe API to AOT-compile a guest block without executing it, so predicted
+block compilation remains a TODO. Automatic idle-texture compression, shader-level early-Z for
+opaque geometry, and FXAA/anisotropic tier toggles are also TODOs; they are not enabled because
+the current renderers do not provide safe runtime hooks for them. The in-game **Copy Text** sheet
+pauses emulation and provides the UI skeleton, but PixelCopy/OCR integration is not yet available.
+
 ## Get started
 
 1. Install the package for your platform from [Releases](https://github.com/OTPR26/DekUI-Fork/releases).

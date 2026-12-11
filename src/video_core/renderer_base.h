@@ -18,6 +18,8 @@ class System;
 
 namespace VideoCore {
 
+void SetOmegaResolutionScale(u32 scale_factor);
+
 enum class ScreenId : u32 {
     TopLeft,
     TopRight,

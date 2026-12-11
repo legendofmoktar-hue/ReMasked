@@ -2,6 +2,9 @@
 // Licensed under GPLv2 or any later version
 // Refer to the license.txt file included.
 
+#include <algorithm>
+#include <atomic>
+
 #include "common/settings.h"
 #include "core/core.h"
 #include "core/frontend/emu_window.h"
@@ -11,11 +14,19 @@
 
 namespace VideoCore {
 
+namespace {
+std::atomic<u32> omega_resolution_scale{0};
+}
+
 RendererBase::RendererBase(Core::System& system_, Frontend::EmuWindow& window,
                            Frontend::EmuWindow* secondary_window_)
     : system{system_}, render_window{window}, secondary_window{secondary_window_} {}
 
 RendererBase::~RendererBase() = default;
+
+void SetOmegaResolutionScale(u32 scale_factor) {
+    omega_resolution_scale.store(std::clamp(scale_factor, 1U, 3U), std::memory_order_relaxed);
+}
 
 u32 RendererBase::GetResolutionScaleFactor() {
     const auto graphics_api = Settings::GetWorkingGraphicsAPI();
@@ -24,7 +35,9 @@ u32 RendererBase::GetResolutionScaleFactor() {
         return 1;
     }
 
-    const u32 scale_factor = Settings::values.resolution_factor.GetValue();
+    const u32 omega_scale = omega_resolution_scale.load(std::memory_order_relaxed);
+    const u32 scale_factor =
+        omega_scale != 0 ? omega_scale : Settings::values.resolution_factor.GetValue();
     return scale_factor != 0 ? scale_factor
                              : render_window.GetFramebufferLayout().GetScalingRatio();
 }

@@ -25,6 +25,8 @@ class System;
 
 class ARM_Dynarmic final : public ARM_Interface {
 public:
+    static void SetOmegaRuntimeState(u32 tier, bool cpu_headroom, bool flush_cache);
+
     explicit ARM_Dynarmic(Core::System& system_, Memory::MemorySystem& memory_, u32 core_id_,
                           std::shared_ptr<Core::Timing::Timer> timer,
                           Core::ExclusiveMonitor& exclusive_monitor_);
@@ -78,6 +80,7 @@ private:
     std::map<std::shared_ptr<Memory::PageTable>, std::unique_ptr<Dynarmic::A32::Jit>> camera_other_jits;
 #endif
     u32 fpexc = 0;
+    u64 local_omega_cache_generation = 0;
     CP15State cp15_state;
     Core::DynarmicExclusiveMonitor& exclusive_monitor;
 

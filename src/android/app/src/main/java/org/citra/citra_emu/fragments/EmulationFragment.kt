@@ -6,6 +6,8 @@ package org.citra.citra_emu.fragments
 
 import android.annotation.SuppressLint
 import android.app.ActivityManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
@@ -31,6 +33,7 @@ import android.view.SurfaceHolder
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
@@ -52,6 +55,8 @@ import androidx.navigation.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.preference.PreferenceManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.slider.Slider
 import java.io.File
 import kotlinx.coroutines.flow.collectLatest
@@ -85,6 +90,7 @@ import org.citra.citra_emu.utils.EmulationMenuSettings
 import org.citra.citra_emu.utils.GameHelper
 import org.citra.citra_emu.utils.GameIconUtils
 import org.citra.citra_emu.utils.Log
+import org.citra.citra_emu.utils.OmegaGovernor
 import org.citra.citra_emu.utils.ViewUtils
 import org.citra.citra_emu.viewmodel.EmulationViewModel
 
@@ -231,6 +237,11 @@ class EmulationFragment :
         }
 
         binding.surfaceEmulation.holder.addCallback(this)
+        binding.omegaCopyTextButton.setOnClickListener {
+            emulationState.pause()
+            showCopyTextSheet()
+        }
+        startOmegaStatusUpdates()
         binding.doneControlConfig.setOnClickListener {
             binding.doneControlConfig.visibility = View.GONE
             binding.surfaceInputOverlay.setIsInEditMode(false)
@@ -645,6 +656,62 @@ class EmulationFragment :
             14 -> org.citra.citra_emu.utils.DekuiTextureStorage.clear()
             15 -> showReMaskedTouchAppearance()
         }
+    }
+
+    private fun startOmegaStatusUpdates() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    val snapshot = OmegaGovernor.snapshot()
+                    val fps = if (snapshot.fps > 0.0) {
+                        String.format("%.0f", snapshot.fps)
+                    } else {
+                        "--"
+                    }
+                    val availableRam = snapshot.availableMemoryBytes / (1024L * 1024L)
+                    binding.omegaStatusText.text =
+                        "OMEGA  •  ${snapshot.tier.label}  •  $fps FPS  •  $availableRam MB RAM"
+                    delay(1000)
+                }
+            }
+        }
+    }
+
+    private fun showCopyTextSheet() {
+        val context = requireContext()
+        val dialog = BottomSheetDialog(context)
+        // TODO: capture the paused SurfaceView with PixelCopy, run on-device OCR, then enable Copy.
+        val density = resources.displayMetrics.density
+        val spacing = (24 * density).toInt()
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(spacing, spacing, spacing, spacing)
+        }
+        val title = TextView(context).apply {
+            setText(R.string.omega_copy_text_title)
+            textSize = 20f
+        }
+        val result = TextView(context).apply {
+            setText(R.string.omega_ocr_unavailable)
+            textSize = 14f
+            setPadding(0, (20 * density).toInt(), 0, (20 * density).toInt())
+        }
+        val copyButton = MaterialButton(context).apply {
+            setText(R.string.omega_copy)
+            isEnabled = false
+            setOnClickListener {
+                val clipboard =
+                    context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Game text", result.text))
+                Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+        }
+        content.addView(title)
+        content.addView(result)
+        content.addView(copyButton)
+        dialog.setContentView(content)
+        dialog.show()
     }
 
     fun isDrawerOpen(): Boolean = binding.drawerLayout.isOpen

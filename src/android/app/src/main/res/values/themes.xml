@@ -4,7 +4,7 @@
     <style name="Theme.Citra.Splash.Main" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/deku_launcher_foreground</item>
-        <item name="postSplashScreenTheme">@style/Theme.Citra.Blue</item>
+        <item name="postSplashScreenTheme">@style/Theme.Citra.Omega</item>
     </style>
 
     <style name="Theme.Citra" parent="Theme.Material3.DayNight.NoActionBar">
@@ -44,6 +44,8 @@
         <item name="colorSurfaceInverse">@color/citra_inverseSurface_blue</item>
         <item name="colorPrimaryInverse">@color/citra_inversePrimary_blue</item>
     </style>
+
+    <style name="Theme.Citra.Omega" parent="Theme.Citra.Blue" />
 
     <style name="Theme.Citra.Red" parent="Theme.Citra">
         <!-- Red theme colors -->

@@ -5,6 +5,7 @@
 // Refer to the license.txt file included.
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <codecvt>
 #include <condition_variable>
@@ -55,6 +56,7 @@
 #endif
 #include "common/string_util.h"
 #include "core/core.h"
+#include "core/arm/dynarmic/arm_dynarmic.h"
 #include "core/frontend/applets/default_applets.h"
 #include "core/frontend/camera/factory.h"
 #include "core/hle/service/am/am.h"
@@ -71,6 +73,7 @@
 #include "jni/camera/still_image_camera.h"
 #include "jni/config.h"
 #include "network/announce_multiplayer_session.h"
+#include "video_core/renderer_base.h"
 
 #ifdef ENABLE_OPENGL
 #include "jni/emu_window/emu_window_gl.h"
@@ -1295,6 +1298,16 @@ jdoubleArray Java_org_citra_citra_1emu_NativeLibrary_getPerfStats(JNIEnv* env,
     }
 
     return j_stats;
+}
+
+void Java_org_citra_citra_1emu_NativeLibrary_setOmegaRuntimeState(
+    [[maybe_unused]] JNIEnv* env, [[maybe_unused]] jobject obj, jint tier, jboolean cpu_headroom,
+    jboolean flush_jit_cache) {
+    const u32 safe_tier = static_cast<u32>(std::clamp(tier, 0, 2));
+    constexpr std::array<u32, 3> resolution_scales{1, 2, 3};
+    VideoCore::SetOmegaResolutionScale(resolution_scales[safe_tier]);
+    Core::ARM_Dynarmic::SetOmegaRuntimeState(safe_tier, cpu_headroom == JNI_TRUE,
+                                             flush_jit_cache == JNI_TRUE);
 }
 
 void Java_org_citra_citra_1emu_NativeLibrary_run__Ljava_lang_String_2(JNIEnv* env,

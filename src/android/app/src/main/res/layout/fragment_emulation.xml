@@ -130,6 +130,40 @@
             android:textSize="12sp"
             tools:ignore="RtlHardcoded" />
 
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/omega_status_card"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_margin="12dp"
+            android:clickable="false"
+            android:focusable="false"
+            app:cardBackgroundColor="#D9101218"
+            app:cardCornerRadius="16dp"
+            app:strokeColor="#FF24D8E8"
+            app:strokeWidth="1dp">
+
+            <TextView
+                android:id="@+id/omega_status_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:text="@string/omega_status_waiting"
+                android:textColor="#FFFFFFFF"
+                android:textSize="11sp" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/omega_copy_text_button"
+            style="@style/Widget.Material3.Button.ElevatedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="16dp"
+            android:text="@string/omega_copy_text"
+            app:cornerRadius="24dp" />
+
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <com.google.android.material.navigation.NavigationView

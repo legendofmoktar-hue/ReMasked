@@ -88,10 +88,21 @@
 #include <csignal>
 #include <cstring>
 #include <csignal>
+#include <atomic>
+#include <array>
+#include <chrono>
+#include <condition_variable>
 #include <dynarmic/interface/A32/a32.h>
+#include <fstream>
+#include <mutex>
+#include <thread>
+#include <unordered_map>
 #include <dynarmic/interface/optimization_flags.h>
 #include "common/assert.h"
+#include "common/file_util.h"
+#include "common/logging/log.h"
 #include "common/microprofile.h"
+#include "common/settings.h"
 #include "core/arm/dynarmic/arm_dynarmic.h"
 #include "core/arm/dynarmic/arm_dynarmic_cp15.h"
 #include "core/arm/dynarmic/arm_exclusive_monitor.h"
@@ -126,6 +137,133 @@ static_assert(MM3D::PlayerModelScale::FirstSVC >= MM3D::CameraDistance::FirstSVC
               "Player model scale and Camera Distance hook IDs must not overlap");
 #endif
 namespace Core {
+
+namespace {
+
+std::atomic<u32> omega_memory_tier{2};
+std::atomic_bool omega_cpu_headroom{false};
+std::atomic<u64> omega_cache_generation{0};
+
+class JitTransitionProfile {
+public:
+    JitTransitionProfile() {
+        Load();
+        worker = std::thread([this] { Worker(); });
+    }
+
+    ~JitTransitionProfile() {
+        {
+            std::lock_guard lock{mutex};
+            stopping = true;
+        }
+        wake.notify_all();
+        if (worker.joinable()) {
+            worker.join();
+        }
+        Persist();
+    }
+
+    void Observe(u32 from, u32 to) {
+        if (from == to) {
+            return;
+        }
+        {
+            std::lock_guard lock{mutex};
+            const u64 transition = (static_cast<u64>(from) << 32) | to;
+            if (transitions.size() < MAX_TRANSITIONS || transitions.contains(transition)) {
+                ++transitions[transition];
+                dirty = true;
+            }
+            last_execution = std::chrono::steady_clock::now();
+        }
+        wake.notify_one();
+    }
+
+    void SetCpuHeadroom(bool has_headroom) {
+        omega_cpu_headroom.store(has_headroom, std::memory_order_relaxed);
+        wake.notify_one();
+    }
+
+private:
+    static constexpr std::size_t MAX_TRANSITIONS = 8192;
+    static constexpr auto IDLE_WINDOW = std::chrono::milliseconds{500};
+
+    static std::string ProfilePath() {
+        return FileUtil::GetUserPath(FileUtil::UserPath::ConfigDir) + "citra_jit_profile.dat";
+    }
+
+    void Load() {
+        std::ifstream input{ProfilePath()};
+        std::string header;
+        if (!std::getline(input, header) || header != "OMEGA_JIT_PROFILE 1") {
+            return;
+        }
+        u32 from{};
+        u32 to{};
+        u64 count{};
+        while (input >> from >> to >> count) {
+            if (transitions.size() == MAX_TRANSITIONS) {
+                break;
+            }
+            const u64 transition = (static_cast<u64>(from) << 32) | to;
+            transitions[transition] = count;
+        }
+    }
+
+    void Persist() {
+        std::unordered_map<u64, u64> snapshot;
+        {
+            std::lock_guard lock{mutex};
+            snapshot = transitions;
+            dirty = false;
+        }
+        std::ofstream output{ProfilePath(), std::ios::trunc};
+        if (!output) {
+            LOG_ERROR(Core_ARM11, "Unable to save Omega JIT profile to {}.", ProfilePath());
+            return;
+        }
+        output << "OMEGA_JIT_PROFILE 1\n";
+        for (const auto& [transition, count] : snapshot) {
+            output << static_cast<u32>(transition >> 32) << ' '
+                   << static_cast<u32>(transition) << ' ' << count << '\n';
+        }
+    }
+
+    void Worker() {
+        std::unique_lock lock{mutex};
+        while (!stopping) {
+            wake.wait_for(lock, std::chrono::milliseconds{250});
+            if (stopping) {
+                break;
+            }
+            const auto idle_for = std::chrono::steady_clock::now() - last_execution;
+            if (!dirty || !omega_cpu_headroom.load(std::memory_order_relaxed) ||
+                idle_for < IDLE_WINDOW) {
+                continue;
+            }
+            lock.unlock();
+            Persist();
+            lock.lock();
+            // TODO: Dynarmic has no thread-safe guest-block precompile API; never execute guest
+            // instructions from this worker as an AOT substitute.
+        }
+    }
+
+    std::mutex mutex;
+    std::condition_variable wake;
+    std::unordered_map<u64, u64> transitions;
+    std::chrono::steady_clock::time_point last_execution{};
+    bool dirty{};
+    bool stopping{};
+    std::thread worker;
+};
+
+JitTransitionProfile& GetJitTransitionProfile() {
+    static JitTransitionProfile profile;
+    return profile;
+}
+
+} // namespace
 
 class DynarmicUserCallbacks final : public Dynarmic::A32::UserCallbacks {
 public:
@@ -1639,6 +1777,14 @@ ARM_Dynarmic::~ARM_Dynarmic() = default;
 
 MICROPROFILE_DEFINE(ARM_Jit, "ARM JIT", "ARM JIT", MP_RGB(255, 64, 64));
 
+void ARM_Dynarmic::SetOmegaRuntimeState(u32 tier, bool cpu_headroom, bool flush_cache) {
+    omega_memory_tier.store(std::min(tier, 2U), std::memory_order_relaxed);
+    GetJitTransitionProfile().SetCpuHeadroom(cpu_headroom);
+    if (flush_cache) {
+        omega_cache_generation.fetch_add(1, std::memory_order_release);
+    }
+}
+
 void ARM_Dynarmic::Run() {
     ASSERT(memory.GetCurrentPageTable() == current_page_table);
     MICROPROFILE_SCOPE(ARM_Jit);
@@ -1646,6 +1792,20 @@ void ARM_Dynarmic::Run() {
         return;
     }
 
+    const u64 cache_generation = omega_cache_generation.load(std::memory_order_acquire);
+    if (local_omega_cache_generation != cache_generation) {
+#ifdef ENABLE_MM3D_PRESENTATION
+        for (const auto& entry : camera_other_jits) {
+            entry.second->ClearCache();
+        }
+#endif
+        for (const auto& entry : jits) {
+            entry.second->ClearCache();
+        }
+        local_omega_cache_generation = cache_generation;
+    }
+
+    const u32 pc_before_run = jit->Regs()[15];
 #ifdef ENABLE_MM3D_PRESENTATION
     if(MM3D::CameraMidpoint::enabled.load() || MM3D::CameraLive::enabled.load() || MM3D::CameraLive::capture_requested.load() || MM3D::CameraLive::desired_fov.load()>45.f || MM3D::CameraLive::needs_service.load()) {
         const auto process=system.Kernel().GetCurrentProcess();
@@ -1673,6 +1833,7 @@ void ARM_Dynarmic::Run() {
     {
         jit->Run();
     }
+    GetJitTransitionProfile().Observe(pc_before_run, jit->Regs()[15]);
 #ifdef ENABLE_MM3D_PRESENTATION
     if (MM3D::NotebookInspector::enabled.load() && current_page_table) {
         struct Pages {
@@ -1882,9 +2043,10 @@ void ARM_Dynarmic::ServeBreak([[maybe_unused]] int signal) {
 std::unique_ptr<Dynarmic::A32::Jit> ARM_Dynarmic::MakeJit() {
     Dynarmic::A32::UserConfig config;
     config.callbacks = cb.get();
-    // ARM64 Dynarmic supports at most 128 MiB of JIT code cache. The backend
-    // clears the cache when this reservation fills, preventing unbounded growth.
-    constexpr std::size_t kJitCodeCacheSize = 128 * 1024 * 1024;
+    constexpr std::array<std::size_t, 3> jit_cache_sizes{
+        32 * 1024 * 1024, 64 * 1024 * 1024, 128 * 1024 * 1024};
+    const std::size_t kJitCodeCacheSize = jit_cache_sizes[omega_memory_tier.load(
+        std::memory_order_relaxed)];
     config.code_cache_size = kJitCodeCacheSize;
     config.optimizations |= Dynarmic::OptimizationFlag::FastDispatch;
     config.optimizations |= Dynarmic::OptimizationFlag::BlockLinking;
