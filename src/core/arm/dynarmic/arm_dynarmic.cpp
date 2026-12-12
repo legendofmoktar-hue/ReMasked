@@ -180,11 +180,6 @@ public:
         wake.notify_one();
     }
 
-    void SetCpuHeadroom(bool has_headroom) {
-        zenith_cpu_headroom.store(has_headroom, std::memory_order_relaxed);
-        wake.notify_one();
-    }
-
 private:
     static constexpr std::size_t MAX_TRANSITIONS = 8192;
     static constexpr auto IDLE_WINDOW = std::chrono::milliseconds{500};
@@ -1781,7 +1776,7 @@ MICROPROFILE_DEFINE(ARM_Jit, "ARM JIT", "ARM JIT", MP_RGB(255, 64, 64));
 
 void ARM_Dynarmic::SetZenithRuntimeState(u32 tier, bool cpu_headroom, bool flush_cache) {
     zenith_memory_tier.store(std::min(tier, 2U), std::memory_order_relaxed);
-    GetJitTransitionProfile().SetCpuHeadroom(cpu_headroom);
+    zenith_cpu_headroom.store(cpu_headroom, std::memory_order_relaxed);
     if (flush_cache) {
         zenith_cache_generation.fetch_add(1, std::memory_order_release);
     }

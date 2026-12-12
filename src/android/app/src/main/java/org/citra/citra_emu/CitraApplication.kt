@@ -53,27 +53,32 @@ class CitraApplication : Application() {
         if (BuildConfig.DEKUI_PRESENTATION) org.citra.citra_emu.utils.LauncherIconSelection.initialize(this)
         documentsTree = DocumentsTree()
         org.citra.citra_emu.utils.DekuiAndroidSetup.initializeStorage(this)
+        val nativeLibraryLoaded = NativeLibrary.isLoaded
         val storageReady = !BuildConfig.DEKUI_PRESENTATION ||
             (getSharedPreferences("dekui-storage",MODE_PRIVATE).getBoolean("shared-v1",false) &&
              org.citra.citra_emu.utils.DekuiStorage.hasAccess(this))
         val sharedDekuiStorage = BuildConfig.DEKUI_PRESENTATION &&
             getSharedPreferences("dekui-storage", MODE_PRIVATE).getBoolean("shared-v1", false)
-        if (storageReady || sharedDekuiStorage) {
+        if (nativeLibraryLoaded && (storageReady || sharedDekuiStorage)) {
             DirectoryInitialization.start()
         }
 
-        if (storageReady) {
+        if (nativeLibraryLoaded && storageReady) {
             NativeLibrary.logDeviceInfo()
             logDeviceInfo()
             NativeLibrary.playTimeManagerInit()
         }
         createNotificationChannel()
-        ZenithGovernor.start(this)
+        if (nativeLibraryLoaded) {
+            ZenithGovernor.start(this)
+        }
     }
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        ZenithGovernor.onTrimMemory()
+        if (NativeLibrary.isLoaded) {
+            ZenithGovernor.onTrimMemory()
+        }
     }
 
     fun logDeviceInfo() {

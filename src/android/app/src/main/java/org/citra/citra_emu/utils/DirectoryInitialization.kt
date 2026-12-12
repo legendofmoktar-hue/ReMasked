@@ -40,7 +40,10 @@ object DirectoryInitialization {
 
         try {
             if (directoryState != DirectoryInitializationState.CITRA_DIRECTORIES_INITIALIZED) {
-                directoryState = if (setCitraUserDirectory() && initializeUserDirectory()) {
+                if (!setCitraUserDirectory()) {
+                    useInternalStorage()
+                }
+                directoryState = if (initializeUserDirectory()) {
                     try {
                         NativeLibrary.createLogFile()
                         NativeLibrary.logUserDirectory(userPath.orEmpty())
@@ -77,7 +80,7 @@ object DirectoryInitialization {
             if (!DekuiAndroidSetup.installDefaults(context, selectedUri)) {
                 throw IOException("Could not install user directory defaults")
             }
-            true
+            return true
         } catch (e: Exception) {
             Log.error("[DirectoryInitialization] Falling back to internal storage: ${e.message}")
         }
@@ -140,23 +143,24 @@ object DirectoryInitialization {
     fun setCitraUserDirectory(): Boolean {
         try {
             val dataPath = PermissionsHandler.citraDirectory
+            if (dataPath == Uri.EMPTY || dataPath.toString().isBlank()) {
+                return false
+            }
             val usable = when {
-                dataPath == Uri.EMPTY || dataPath.toString().isBlank() -> false
                 dataPath.scheme == "file" -> PermissionsHandler.hasWriteAccess(context)
                 dataPath.scheme == "content" -> hasWriteAccess(context)
                 else -> false
             }
-            if (usable) {
-                userPath = dataPath.toString()
-                android.util.Log.d("[Azahar Frontend]", "[DirectoryInitialization] User Dir: $userPath")
-            } else {
-                useInternalStorage()
+            if (!usable) {
+                return false
             }
+            userPath = dataPath.toString()
+            android.util.Log.d("[Azahar Frontend]", "[DirectoryInitialization] User Dir: $userPath")
+            return !userPath.isNullOrBlank()
         } catch (e: Exception) {
             Log.error("[DirectoryInitialization] Cannot use selected user directory: ${e.message}")
-            useInternalStorage()
+            return false
         }
-        return true
     }
 
     private fun copyAsset(asset: String, output: File, overwrite: Boolean, context: Context) {

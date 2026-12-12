@@ -43,6 +43,8 @@ import org.citra.citra_emu.viewmodel.CompressProgressDialogViewModel
  * with the native side of the Citra code.
  */
 object NativeLibrary {
+    val isLoaded: Boolean
+
     /**
      * Default touchscreen device
      */
@@ -54,10 +56,12 @@ object NativeLibrary {
     val alertLock = Object()
 
     init {
-        try {
+        isLoaded = try {
             System.loadLibrary("citra-android")
+            true
         } catch (ex: UnsatisfiedLinkError) {
-            Log.error("[NativeLibrary] $ex")
+            android.util.Log.e("NativeLibrary", "Unable to load native library", ex)
+            false
         }
     }
 
