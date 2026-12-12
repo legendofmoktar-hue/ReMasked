@@ -70,7 +70,7 @@ No game ROM, imported player model, imported voices, save file, or personal text
 
 This project retains its upstream GPL licensing; see [license.txt](license.txt) and the notices in individual files and dependencies. Majora ReMasked is an unofficial fan project and is not affiliated with Nintendo. The new Deku flower branding and mask startup artwork are included with this fork; inherited emulator credits remain in place.
 
-For the upstream DekUI feature and development notes, see [the preserved upstream README](docs/UPSTREAM-DEKUI.md).
+For the upstream DekUI feature and       development notes, see [the preserved upstream README](docs/UPSTREAM-DEKUI.md).
 
 
 
