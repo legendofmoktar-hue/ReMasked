@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - smart-shaders-work
+      - android
 
 jobs:
   build-apk:
@@ -66,4 +66,3 @@ jobs:
             src/android/app/build/outputs/apk/vanilla/release/*.apk
             src/android/**/build/outputs/apk/**/*.apk
           if-no-files-found: ignore
-
