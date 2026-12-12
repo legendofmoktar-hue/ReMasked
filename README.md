@@ -27,24 +27,28 @@ Majora ReMasked builds on [tgacquin’s DekUI](https://github.com/tgacquin/mm3d-
 - Twilight Princess Link generated from your own GameCube Twilight Princess ROM, including action voices, matching high-resolution textures from subfolders, and an optional TP Master Sword and sheath.
 - Original green, blue, and red tunic variants, an optional Master Sword model and matching HUD icon, and matching textures from your own OoT3D texture pack when available.
 
-## Omega Edition
+## Zenith Edition
 
-The Android Omega Edition adds a memory-aware performance governor, a dark cyan/violet Material
+The Android Zenith Edition adds a memory-aware performance governor, a dark cyan/violet Material
 theme, and an in-game tier/FPS/available-RAM badge. The governor samples
 `ActivityManager.MemoryInfo.availMem` and selects Strict below 1.5 GiB, Balanced from 1.5–3 GiB,
 and Unrestricted above 3 GiB; its resolution scale follows the selected tier (1x/2x/3x). Android
 memory-trim callbacks force Strict mode and defer Dynarmic JIT-cache clearing to the emulation
-thread. Renderer texture-cache purging remains a TODO because its GL resources are render-thread
-owned.
+thread.
 Dynarmic JIT caches created at each tier use 32/64/128 MiB limits.
 
-Omega also records bounded ARM execution transitions to `citra_jit_profile.dat`. Profile writes
+Zenith also records bounded ARM execution transitions to `citra_jit_profile.dat`. Profile writes
 run in the background only after an idle window and when sampled process CPU use is below 50%.
-Dynarmic currently has no safe API to AOT-compile a guest block without executing it, so predicted
-block compilation remains a TODO. Automatic idle-texture compression, shader-level early-Z for
-opaque geometry, and FXAA/anisotropic tier toggles are also TODOs; they are not enabled because
-the current renderers do not provide safe runtime hooks for them. The in-game **Copy Text** sheet
-pauses emulation and provides the UI skeleton, but PixelCopy/OCR integration is not yet available.
+Existing `OMEGA_JIT_PROFILE 1` data remains readable after the rebrand. Dynarmic currently has no
+safe API to AOT-compile a guest block without executing it, so predicted block compilation remains
+a TODO. FXAA and 4x anisotropic filtering are enabled only in Balanced/Unrestricted tiers when
+sampled gameplay performance exceeds 62.5 FPS (a frame-time proxy below 16 ms). The in-game
+**Copy Text** sheet pauses gameplay, captures the Android `SurfaceView` with PixelCopy, recognizes
+text on-device with ML Kit, and copies recognized text to the clipboard.
+
+Automatic live-texture-cache compression and early fragment tests remain disabled safe fallbacks.
+The current texture cache lacks a background-compression backing-store/restore contract, while
+shader variants are not keyed by opacity and some guest shaders can discard or modify depth.
 
 ## Get started
 

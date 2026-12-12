@@ -2,14 +2,17 @@
 <resources>
 
     <!-- General application strings -->
-    <string name="app_name" translatable="false">ReMasked: Omega</string>
-    <string name="omega_status_waiting">OMEGA  •  Checking performance…</string>
-    <string name="omega_copy_text">Copy Text</string>
-    <string name="omega_copy_text_title">Copy text from game</string>
-    <string name="omega_ocr_unavailable">On-device text recognition is not available in this build. It will be added in a later update.</string>
-    <string name="omega_copy">Copy</string>
-    <string name="omega_settings_banner_title">OMEGA EDITION</string>
-    <string name="omega_settings_banner_subtitle">Adaptive performance and a focused play experience</string>
+    <string name="app_name" translatable="false">ReMasked: Zenith</string>
+    <string name="zenith_status_waiting">ZENITH  •  Checking performance…</string>
+    <string name="zenith_copy_text">Copy Text</string>
+    <string name="zenith_copy_text_title">Copy text from game</string>
+    <string name="zenith_ocr_capturing">Capturing game text…</string>
+    <string name="zenith_ocr_capture_failed">Could not capture the game screen.</string>
+    <string name="zenith_ocr_no_text">No readable text was found on the screen.</string>
+    <string name="zenith_ocr_failed">Text recognition failed. Try again.</string>
+    <string name="zenith_copy">Copy</string>
+    <string name="zenith_settings_banner_title">ZENITH EDITION</string>
+    <string name="zenith_settings_banner_subtitle">Adaptive performance and a focused play experience</string>
     <string name="app_disclaimer">This software will run applications for the Nintendo 3DS handheld game console. No game titles are included.\n\nBefore you can begin with emulating, please select a folder to store Azahar\'s user data in.\n\nWhat\'s this:\n<a href='https://github.com/azahar-emu/azahar/wiki/Android-User-Data-and-Storage'>Wiki - Citra Android user data and storage</a></string>
     <string name="app_notification_channel_name" translatable="false">Azahar</string>
     <string name="app_notification_channel_id" translatable="false">Azahar</string>

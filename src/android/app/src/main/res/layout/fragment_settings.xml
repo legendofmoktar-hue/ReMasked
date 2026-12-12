@@ -27,7 +27,7 @@
             <com.google.android.material.textview.MaterialTextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/omega_settings_banner_title"
+                android:text="@string/zenith_settings_banner_title"
                 android:textColor="?attr/colorPrimary"
                 android:textStyle="bold" />
 
@@ -35,7 +35,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="@string/omega_settings_banner_subtitle"
+                android:text="@string/zenith_settings_banner_subtitle"
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

@@ -97,7 +97,8 @@ static constexpr std::array<FormatTuple, 8> CUSTOM_TUPLES = {{
 }
 
 [[nodiscard]] OGLTexture MakeHandle(GLenum target, u32 width, u32 height, u32 levels,
-                                    const FormatTuple& tuple, std::string_view debug_name = "") {
+                                    const FormatTuple& tuple, std::string_view debug_name = "",
+                                    f32 max_anisotropy = 1.0f) {
     OGLTexture texture{};
     texture.Create();
 
@@ -107,6 +108,10 @@ static constexpr std::array<FormatTuple, 8> CUSTOM_TUPLES = {{
     glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(target, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(target, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    if (max_anisotropy > 1.0f) {
+        constexpr GLenum TEXTURE_MAX_ANISOTROPY_EXT = 0x84FE;
+        glTexParameterf(target, TEXTURE_MAX_ANISOTROPY_EXT, std::min(max_anisotropy, 4.0f));
+    }
 
     if (!debug_name.empty()) {
         glObjectLabel(GL_TEXTURE, texture.handle, -1, debug_name.data());
@@ -357,11 +362,14 @@ Surface::Surface(TextureRuntime& runtime_, const VideoCore::SurfaceParams& param
     glActiveTexture(TEMP_UNIT);
     const GLenum target =
         texture_type == VideoCore::TextureType::CubeMap ? GL_TEXTURE_CUBE_MAP : GL_TEXTURE_2D;
+    const f32 max_anisotropy =
+        VideoCore::IsZenithVisualsEnabled() ? driver->GetMaxAnisotropy() : 1.0f;
 
-    textures[0] = MakeHandle(target, width, height, levels, tuple, DebugName(false));
+    textures[0] = MakeHandle(target, width, height, levels, tuple, DebugName(false),
+                             max_anisotropy);
     if (res_scale != 1) {
         textures[1] = MakeHandle(target, GetScaledWidth(), GetScaledHeight(), levels, tuple,
-                                 DebugName(true, false));
+                                 DebugName(true, false), max_anisotropy);
     }
 }
 
@@ -376,19 +384,23 @@ Surface::Surface(TextureRuntime& runtime_, const VideoCore::SurfaceBase& surface
     glActiveTexture(TEMP_UNIT);
     const GLenum target =
         texture_type == VideoCore::TextureType::CubeMap ? GL_TEXTURE_CUBE_MAP : GL_TEXTURE_2D;
+    const f32 max_anisotropy =
+        VideoCore::IsZenithVisualsEnabled() ? driver->GetMaxAnisotropy() : 1.0f;
 
     custom_format = mat->format;
     material = mat;
 
-    textures[0] = MakeHandle(target, mat->width, mat->height, levels, tuple, DebugName(false));
+    textures[0] = MakeHandle(target, mat->width, mat->height, levels, tuple, DebugName(false),
+                             max_anisotropy);
     if (res_scale != 1) {
         textures[1] = MakeHandle(target, mat->width, mat->height, levels, DEFAULT_TUPLE,
-                                 DebugName(true, true));
+                                 DebugName(true, true), max_anisotropy);
     }
     const bool has_normal = mat->Map(MapType::Normal);
     if (has_normal) {
         textures[2] =
-            MakeHandle(target, mat->width, mat->height, levels, tuple, DebugName(true, true));
+            MakeHandle(target, mat->width, mat->height, levels, tuple, DebugName(true, true),
+                       max_anisotropy);
     }
 }
 

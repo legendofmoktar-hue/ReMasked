@@ -15,7 +15,8 @@
 namespace VideoCore {
 
 namespace {
-std::atomic<u32> omega_resolution_scale{0};
+std::atomic<u32> zenith_resolution_scale{0};
+std::atomic_bool zenith_visuals_enabled{false};
 }
 
 RendererBase::RendererBase(Core::System& system_, Frontend::EmuWindow& window,
@@ -24,8 +25,16 @@ RendererBase::RendererBase(Core::System& system_, Frontend::EmuWindow& window,
 
 RendererBase::~RendererBase() = default;
 
-void SetOmegaResolutionScale(u32 scale_factor) {
-    omega_resolution_scale.store(std::clamp(scale_factor, 1U, 3U), std::memory_order_relaxed);
+void SetZenithResolutionScale(u32 scale_factor) {
+    zenith_resolution_scale.store(std::clamp(scale_factor, 1U, 3U), std::memory_order_relaxed);
+}
+
+void SetZenithVisualsEnabled(bool enabled) {
+    zenith_visuals_enabled.store(enabled, std::memory_order_relaxed);
+}
+
+bool IsZenithVisualsEnabled() {
+    return zenith_visuals_enabled.load(std::memory_order_relaxed);
 }
 
 u32 RendererBase::GetResolutionScaleFactor() {
@@ -35,9 +44,9 @@ u32 RendererBase::GetResolutionScaleFactor() {
         return 1;
     }
 
-    const u32 omega_scale = omega_resolution_scale.load(std::memory_order_relaxed);
+    const u32 zenith_scale = zenith_resolution_scale.load(std::memory_order_relaxed);
     const u32 scale_factor =
-        omega_scale != 0 ? omega_scale : Settings::values.resolution_factor.GetValue();
+        zenith_scale != 0 ? zenith_scale : Settings::values.resolution_factor.GetValue();
     return scale_factor != 0 ? scale_factor
                              : render_window.GetFramebufferLayout().GetScalingRatio();
 }

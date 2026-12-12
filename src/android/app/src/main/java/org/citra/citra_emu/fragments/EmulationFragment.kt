@@ -6,6 +6,7 @@ package org.citra.citra_emu.fragments
 
 import android.annotation.SuppressLint
 import android.app.ActivityManager
+import android.graphics.Bitmap
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -29,6 +30,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.Surface
+import android.view.PixelCopy
 import android.view.SurfaceHolder
 import android.view.View
 import android.view.ViewGroup
@@ -58,6 +60,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.slider.Slider
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -90,7 +95,7 @@ import org.citra.citra_emu.utils.EmulationMenuSettings
 import org.citra.citra_emu.utils.GameHelper
 import org.citra.citra_emu.utils.GameIconUtils
 import org.citra.citra_emu.utils.Log
-import org.citra.citra_emu.utils.OmegaGovernor
+import org.citra.citra_emu.utils.ZenithGovernor
 import org.citra.citra_emu.utils.ViewUtils
 import org.citra.citra_emu.viewmodel.EmulationViewModel
 
@@ -237,11 +242,11 @@ class EmulationFragment :
         }
 
         binding.surfaceEmulation.holder.addCallback(this)
-        binding.omegaCopyTextButton.setOnClickListener {
+        binding.zenithCopyTextButton.setOnClickListener {
             emulationState.pause()
             showCopyTextSheet()
         }
-        startOmegaStatusUpdates()
+        startZenithStatusUpdates()
         binding.doneControlConfig.setOnClickListener {
             binding.doneControlConfig.visibility = View.GONE
             binding.surfaceInputOverlay.setIsInEditMode(false)
@@ -658,19 +663,19 @@ class EmulationFragment :
         }
     }
 
-    private fun startOmegaStatusUpdates() {
+    private fun startZenithStatusUpdates() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
-                    val snapshot = OmegaGovernor.snapshot()
+                    val snapshot = ZenithGovernor.snapshot()
                     val fps = if (snapshot.fps > 0.0) {
                         String.format("%.0f", snapshot.fps)
                     } else {
                         "--"
                     }
                     val availableRam = snapshot.availableMemoryBytes / (1024L * 1024L)
-                    binding.omegaStatusText.text =
-                        "OMEGA  •  ${snapshot.tier.label}  •  $fps FPS  •  $availableRam MB RAM"
+                    binding.zenithStatusText.text =
+                        "ZENITH  •  ${snapshot.tier.label}  •  $fps FPS  •  $availableRam MB RAM"
                     delay(1000)
                 }
             }
@@ -688,16 +693,16 @@ class EmulationFragment :
             setPadding(spacing, spacing, spacing, spacing)
         }
         val title = TextView(context).apply {
-            setText(R.string.omega_copy_text_title)
+            setText(R.string.zenith_copy_text_title)
             textSize = 20f
         }
         val result = TextView(context).apply {
-            setText(R.string.omega_ocr_unavailable)
+            setText(R.string.zenith_ocr_capturing)
             textSize = 14f
             setPadding(0, (20 * density).toInt(), 0, (20 * density).toInt())
         }
         val copyButton = MaterialButton(context).apply {
-            setText(R.string.omega_copy)
+            setText(R.string.zenith_copy)
             isEnabled = false
             setOnClickListener {
                 val clipboard =
@@ -712,6 +717,49 @@ class EmulationFragment :
         content.addView(copyButton)
         dialog.setContentView(content)
         dialog.show()
+        dialog.setOnDismissListener {
+            if (emulationState.isPaused) {
+                emulationState.unpause()
+            }
+        }
+
+        val surface = binding.surfaceEmulation
+        if (surface.width == 0 || surface.height == 0) {
+            result.setText(R.string.zenith_ocr_capture_failed)
+            return
+        }
+        val bitmap = Bitmap.createBitmap(surface.width, surface.height, Bitmap.Config.ARGB_8888)
+        PixelCopy.request(
+            surface,
+            bitmap,
+            { copyResult ->
+                if (copyResult != PixelCopy.SUCCESS) {
+                    bitmap.recycle()
+                    result.setText(R.string.zenith_ocr_capture_failed)
+                    return@request
+                }
+
+                val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                recognizer.process(InputImage.fromBitmap(bitmap, 0))
+                    .addOnSuccessListener { visionText ->
+                        val recognizedText = visionText.text.trim()
+                        if (recognizedText.isEmpty()) {
+                            result.setText(R.string.zenith_ocr_no_text)
+                        } else {
+                            result.text = recognizedText
+                            copyButton.isEnabled = true
+                        }
+                    }
+                    .addOnFailureListener {
+                        result.setText(R.string.zenith_ocr_failed)
+                    }
+                    .addOnCompleteListener {
+                        recognizer.close()
+                        bitmap.recycle()
+                    }
+            },
+            Handler(Looper.getMainLooper())
+        )
     }
 
     fun isDrawerOpen(): Boolean = binding.drawerLayout.isOpen

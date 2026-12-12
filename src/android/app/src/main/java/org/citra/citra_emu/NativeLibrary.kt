@@ -233,7 +233,12 @@ object NativeLibrary {
      */
     external fun getPerfStats(): DoubleArray
 
-    external fun setOmegaRuntimeState(tier: Int, cpuHeadroom: Boolean, flushJitCache: Boolean)
+    external fun setZenithRuntimeState(
+        tier: Int,
+        cpuHeadroom: Boolean,
+        visualsEnabled: Boolean,
+        flushJitCache: Boolean
+    )
 
     /**
      * Notifies the core emulation that the layout should be updated

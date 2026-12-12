@@ -3,6 +3,8 @@
 // Refer to the license.txt file included.
 
 #include <glad/glad.h>
+#include <algorithm>
+#include <cstring>
 #include "common/assert.h"
 #include "common/settings.h"
 #include "video_core/custom_textures/custom_format.h"
@@ -178,6 +180,18 @@ void Driver::CheckExtensionSupport() {
     intel_fragment_shader_ordering = GLAD_GL_INTEL_fragment_shader_ordering;
     blend_minmax_factor = GLAD_GL_AMD_blend_minmax_factor || GLAD_GL_NV_blend_minmax_factor;
     is_suitable = GLAD_GL_VERSION_4_3 || GLAD_GL_ES_VERSION_3_2;
+
+    GLint num_extensions{};
+    glGetIntegerv(GL_NUM_EXTENSIONS, &num_extensions);
+    for (GLint index = 0; index < num_extensions; ++index) {
+        const auto* name = reinterpret_cast<const char*>(glGetStringi(GL_EXTENSIONS, index));
+        if (name && std::strcmp(name, "GL_EXT_texture_filter_anisotropic") == 0) {
+            constexpr GLenum MAX_TEXTURE_MAX_ANISOTROPY_EXT = 0x84FF;
+            glGetFloatv(MAX_TEXTURE_MAX_ANISOTROPY_EXT, &max_anisotropy);
+            max_anisotropy = std::max(max_anisotropy, 1.0f);
+            break;
+        }
+    }
 }
 
 void Driver::FindBugs() {

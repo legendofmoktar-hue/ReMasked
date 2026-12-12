@@ -134,6 +134,10 @@ public:
         return blend_minmax_factor;
     }
 
+    f32 GetMaxAnisotropy() const {
+        return max_anisotropy;
+    }
+
 private:
     void ReportDriverInfo();
     void DeduceGLES();
@@ -160,6 +164,7 @@ private:
     bool nv_fragment_shader_interlock{};
     bool intel_fragment_shader_ordering{};
     bool blend_minmax_factor{};
+    f32 max_anisotropy{1.0f};
 
     std::string_view gl_version{};
     std::string_view gpu_vendor{};

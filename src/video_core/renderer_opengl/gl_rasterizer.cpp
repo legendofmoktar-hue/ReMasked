@@ -169,8 +169,8 @@ RasterizerOpenGL::RasterizerOpenGL(Memory::MemorySystem& memory, Pica::PicaCore&
 RasterizerOpenGL::~RasterizerOpenGL() = default;
 
 void RasterizerOpenGL::TickFrame() {
-    // TODO Omega: compressing live texture-cache entries needs render-thread ownership and a
-    // backend-aware restore path; never move GL/ASTC cache work onto an uncoordinated worker.
+    // Keep live texture-cache compression disabled: entries are GL-owned and the cache has no
+    // compressed backing-store/restore interface for safely handing work to a worker.
     res_cache.TickFrame();
 }
 
@@ -558,8 +558,8 @@ bool RasterizerOpenGL::Draw(bool accelerate, bool is_indexed) {
 
     SyncDrawState();
 
-    // TODO Omega: forcing early fragment tests must be a shader variant keyed on opaque state.
-    // A depth-state toggle alone is not safe for shaders with discard or depth side effects.
+    // Keep early fragment tests disabled: shader variants are not keyed by opaque blend state,
+    // and PICA fragment shaders can discard or write depth.
     const bool shadow_rendering = regs.framebuffer.IsShadowRendering();
     const bool has_stencil = regs.framebuffer.HasStencil();
 

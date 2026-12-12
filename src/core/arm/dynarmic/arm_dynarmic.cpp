@@ -140,9 +140,9 @@ namespace Core {
 
 namespace {
 
-std::atomic<u32> omega_memory_tier{2};
-std::atomic_bool omega_cpu_headroom{false};
-std::atomic<u64> omega_cache_generation{0};
+std::atomic<u32> zenith_memory_tier{2};
+std::atomic_bool zenith_cpu_headroom{false};
+std::atomic<u64> zenith_cache_generation{0};
 
 class JitTransitionProfile {
 public:
@@ -180,7 +180,7 @@ public:
     }
 
     void SetCpuHeadroom(bool has_headroom) {
-        omega_cpu_headroom.store(has_headroom, std::memory_order_relaxed);
+        zenith_cpu_headroom.store(has_headroom, std::memory_order_relaxed);
         wake.notify_one();
     }
 
@@ -195,7 +195,8 @@ private:
     void Load() {
         std::ifstream input{ProfilePath()};
         std::string header;
-        if (!std::getline(input, header) || header != "OMEGA_JIT_PROFILE 1") {
+        if (!std::getline(input, header) ||
+            (header != "ZENITH_JIT_PROFILE 1" && header != "OMEGA_JIT_PROFILE 1")) {
             return;
         }
         u32 from{};
@@ -219,10 +220,10 @@ private:
         }
         std::ofstream output{ProfilePath(), std::ios::trunc};
         if (!output) {
-            LOG_ERROR(Core_ARM11, "Unable to save Omega JIT profile to {}.", ProfilePath());
+            LOG_ERROR(Core_ARM11, "Unable to save Zenith JIT profile to {}.", ProfilePath());
             return;
         }
-        output << "OMEGA_JIT_PROFILE 1\n";
+        output << "ZENITH_JIT_PROFILE 1\n";
         for (const auto& [transition, count] : snapshot) {
             output << static_cast<u32>(transition >> 32) << ' '
                    << static_cast<u32>(transition) << ' ' << count << '\n';
@@ -237,7 +238,7 @@ private:
                 break;
             }
             const auto idle_for = std::chrono::steady_clock::now() - last_execution;
-            if (!dirty || !omega_cpu_headroom.load(std::memory_order_relaxed) ||
+            if (!dirty || !zenith_cpu_headroom.load(std::memory_order_relaxed) ||
                 idle_for < IDLE_WINDOW) {
                 continue;
             }
@@ -1777,11 +1778,11 @@ ARM_Dynarmic::~ARM_Dynarmic() = default;
 
 MICROPROFILE_DEFINE(ARM_Jit, "ARM JIT", "ARM JIT", MP_RGB(255, 64, 64));
 
-void ARM_Dynarmic::SetOmegaRuntimeState(u32 tier, bool cpu_headroom, bool flush_cache) {
-    omega_memory_tier.store(std::min(tier, 2U), std::memory_order_relaxed);
+void ARM_Dynarmic::SetZenithRuntimeState(u32 tier, bool cpu_headroom, bool flush_cache) {
+    zenith_memory_tier.store(std::min(tier, 2U), std::memory_order_relaxed);
     GetJitTransitionProfile().SetCpuHeadroom(cpu_headroom);
     if (flush_cache) {
-        omega_cache_generation.fetch_add(1, std::memory_order_release);
+        zenith_cache_generation.fetch_add(1, std::memory_order_release);
     }
 }
 
@@ -1792,8 +1793,8 @@ void ARM_Dynarmic::Run() {
         return;
     }
 
-    const u64 cache_generation = omega_cache_generation.load(std::memory_order_acquire);
-    if (local_omega_cache_generation != cache_generation) {
+    const u64 cache_generation = zenith_cache_generation.load(std::memory_order_acquire);
+    if (local_zenith_cache_generation != cache_generation) {
 #ifdef ENABLE_MM3D_PRESENTATION
         for (const auto& entry : camera_other_jits) {
             entry.second->ClearCache();
@@ -1802,7 +1803,7 @@ void ARM_Dynarmic::Run() {
         for (const auto& entry : jits) {
             entry.second->ClearCache();
         }
-        local_omega_cache_generation = cache_generation;
+        local_zenith_cache_generation = cache_generation;
     }
 
     const u32 pc_before_run = jit->Regs()[15];
@@ -2045,7 +2046,7 @@ std::unique_ptr<Dynarmic::A32::Jit> ARM_Dynarmic::MakeJit() {
     config.callbacks = cb.get();
     constexpr std::array<std::size_t, 3> jit_cache_sizes{
         32 * 1024 * 1024, 64 * 1024 * 1024, 128 * 1024 * 1024};
-    const std::size_t kJitCodeCacheSize = jit_cache_sizes[omega_memory_tier.load(
+    const std::size_t kJitCodeCacheSize = jit_cache_sizes[zenith_memory_tier.load(
         std::memory_order_relaxed)];
     config.code_cache_size = kJitCodeCacheSize;
     config.optimizations |= Dynarmic::OptimizationFlag::FastDispatch;

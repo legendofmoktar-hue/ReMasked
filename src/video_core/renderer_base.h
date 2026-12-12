@@ -18,7 +18,9 @@ class System;
 
 namespace VideoCore {
 
-void SetOmegaResolutionScale(u32 scale_factor);
+void SetZenithResolutionScale(u32 scale_factor);
+void SetZenithVisualsEnabled(bool enabled);
+bool IsZenithVisualsEnabled();
 
 enum class ScreenId : u32 {
     TopLeft,

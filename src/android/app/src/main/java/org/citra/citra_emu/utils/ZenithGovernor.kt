@@ -12,7 +12,7 @@ import android.os.Process
 import android.os.SystemClock
 import org.citra.citra_emu.NativeLibrary
 
-object OmegaGovernor {
+object ZenithGovernor {
     enum class Tier(val label: String, val resolutionScale: Int) {
         STRICT("Strict", 1),
         BALANCED("Balanced", 2),
@@ -48,7 +48,12 @@ object OmegaGovernor {
         handler.removeCallbacks(sampler)
         sample()
         val initial = currentSnapshot
-        NativeLibrary.setOmegaRuntimeState(initial.tier.ordinal, initial.cpuHeadroom, false)
+        NativeLibrary.setZenithRuntimeState(
+            initial.tier.ordinal,
+            initial.cpuHeadroom,
+            initial.tier != Tier.STRICT && initial.fps > 62.5,
+            false
+        )
         handler.postDelayed(sampler, SAMPLE_INTERVAL_MS)
     }
 
@@ -58,7 +63,7 @@ object OmegaGovernor {
         strictUntilMs = SystemClock.elapsedRealtime() + 10_000L
         val available = readAvailableMemory()
         currentSnapshot = Snapshot(Tier.STRICT, available, currentSnapshot.fps, false)
-        NativeLibrary.setOmegaRuntimeState(Tier.STRICT.ordinal, false, true)
+        NativeLibrary.setZenithRuntimeState(Tier.STRICT.ordinal, false, false, true)
     }
 
     private fun sample() {
@@ -87,11 +92,14 @@ object OmegaGovernor {
         val stats = if (NativeLibrary.isRunning()) NativeLibrary.getPerfStats() else doubleArrayOf()
         val fps = stats.getOrNull(1) ?: 0.0
         val cpuHeadroom = cpuLoad < 0.5 && tier != Tier.STRICT
+        val visualsEnabled = tier != Tier.STRICT && fps > 62.5
         val nextSnapshot = Snapshot(tier, available, fps, cpuHeadroom)
         val previous = currentSnapshot
         currentSnapshot = nextSnapshot
-        if (tier != previous.tier || cpuHeadroom != previous.cpuHeadroom) {
-            NativeLibrary.setOmegaRuntimeState(tier.ordinal, cpuHeadroom, false)
+        if (tier != previous.tier || cpuHeadroom != previous.cpuHeadroom ||
+            visualsEnabled != (previous.tier != Tier.STRICT && previous.fps > 62.5)
+        ) {
+            NativeLibrary.setZenithRuntimeState(tier.ordinal, cpuHeadroom, visualsEnabled, false)
         }
     }
 

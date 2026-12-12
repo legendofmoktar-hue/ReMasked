@@ -110,6 +110,7 @@ private:
     GLint uniform_slot_1;
     GLint uniform_slot_2;
     GLint uniform_slot_3;
+    GLint uniform_zenith_fxaa_enabled;
 
     // Shader attribute input indices
     GLuint attrib_position;

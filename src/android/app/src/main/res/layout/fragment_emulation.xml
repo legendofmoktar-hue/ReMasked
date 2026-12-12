@@ -131,7 +131,7 @@
             tools:ignore="RtlHardcoded" />
 
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/omega_status_card"
+            android:id="@+id/zenith_status_card"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|end"
@@ -144,24 +144,24 @@
             app:strokeWidth="1dp">
 
             <TextView
-                android:id="@+id/omega_status_text"
+                android:id="@+id/zenith_status_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="8dp"
-                android:text="@string/omega_status_waiting"
+                android:text="@string/zenith_status_waiting"
                 android:textColor="#FFFFFFFF"
                 android:textSize="11sp" />
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/omega_copy_text_button"
+            android:id="@+id/zenith_copy_text_button"
             style="@style/Widget.Material3.Button.ElevatedButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
             android:layout_margin="16dp"
-            android:text="@string/omega_copy_text"
+            android:text="@string/zenith_copy_text"
             app:cornerRadius="24dp" />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>

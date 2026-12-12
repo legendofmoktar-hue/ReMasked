@@ -15,7 +15,7 @@ import org.citra.citra_emu.utils.DocumentsTree
 import org.citra.citra_emu.utils.GraphicsUtil
 import org.citra.citra_emu.utils.Log
 import org.citra.citra_emu.utils.MemoryUtil
-import org.citra.citra_emu.utils.OmegaGovernor
+import org.citra.citra_emu.utils.ZenithGovernor
 
 class CitraApplication : Application() {
     private fun createNotificationChannel() {
@@ -68,12 +68,12 @@ class CitraApplication : Application() {
             NativeLibrary.playTimeManagerInit()
         }
         createNotificationChannel()
-        OmegaGovernor.start(this)
+        ZenithGovernor.start(this)
     }
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        OmegaGovernor.onTrimMemory()
+        ZenithGovernor.onTrimMemory()
     }
 
     fun logDeviceInfo() {

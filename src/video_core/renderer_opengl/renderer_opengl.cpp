@@ -483,6 +483,7 @@ void RendererOpenGL::ReloadShader(Settings::StereoRenderOption render_3d) {
     uniform_slot_1 = glGetUniformLocation(shader.handle, "uniform_slot_1");
     uniform_slot_2 = glGetUniformLocation(shader.handle, "uniform_slot_2");
     uniform_slot_3 = glGetUniformLocation(shader.handle, "uniform_slot_3");
+    uniform_zenith_fxaa_enabled = glGetUniformLocation(shader.handle, "zenith_fxaa_enabled");
     attrib_position = glGetAttribLocation(shader.handle, "vert_position");
     attrib_tex_coord = glGetAttribLocation(shader.handle, "vert_tex_coord");
 }
@@ -739,6 +740,8 @@ void RendererOpenGL::DrawScreens(const Layout::FramebufferLayout& layout, bool f
     bind_float_uniform(uniform_slot_1, Settings::values.shader_uniform_slot_1.GetValue());
     bind_float_uniform(uniform_slot_2, Settings::values.shader_uniform_slot_2.GetValue());
     bind_float_uniform(uniform_slot_3, Settings::values.shader_uniform_slot_3.GetValue());
+    bind_float_uniform(uniform_zenith_fxaa_enabled,
+                       VideoCore::IsZenithVisualsEnabled() ? 1.0f : 0.0f);
 
     // Bind texture in Texture Unit 0
     glUniform1i(uniform_color_texture, 0);
