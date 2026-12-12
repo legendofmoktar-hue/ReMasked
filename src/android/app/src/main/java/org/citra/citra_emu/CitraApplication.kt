@@ -10,6 +10,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
+import org.citra.citra_emu.utils.CitraCrashHandler
 import org.citra.citra_emu.utils.DirectoryInitialization
 import org.citra.citra_emu.utils.DocumentsTree
 import org.citra.citra_emu.utils.GraphicsUtil
@@ -50,6 +51,7 @@ class CitraApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         application = this
+        Thread.setDefaultUncaughtExceptionHandler(CitraCrashHandler())
         if (BuildConfig.DEKUI_PRESENTATION) org.citra.citra_emu.utils.LauncherIconSelection.initialize(this)
         documentsTree = DocumentsTree()
         org.citra.citra_emu.utils.DekuiAndroidSetup.initializeStorage(this)
@@ -70,7 +72,12 @@ class CitraApplication : Application() {
         }
         createNotificationChannel()
         if (nativeLibraryLoaded) {
-            ZenithGovernor.start(this)
+            try {
+                ZenithGovernor.start(this)
+            } catch (e: Throwable) {
+                CitraCrashHandler.writeException("ZenithGovernor.start failed", e)
+                throw e
+            }
         }
     }
 

@@ -30,6 +30,7 @@ import java.lang.ref.WeakReference
 import java.util.Date
 import org.citra.citra_emu.activities.EmulationActivity
 import org.citra.citra_emu.model.Game
+import org.citra.citra_emu.utils.CitraCrashHandler
 import org.citra.citra_emu.utils.BuildUtil
 import org.citra.citra_emu.utils.FileUtil
 import org.citra.citra_emu.utils.GraphicsUtil
@@ -60,6 +61,7 @@ object NativeLibrary {
             System.loadLibrary("citra-android")
             true
         } catch (ex: UnsatisfiedLinkError) {
+            CitraCrashHandler.writeException("Native library load failed", ex)
             android.util.Log.e("NativeLibrary", "Unable to load native library", ex)
             false
         }
