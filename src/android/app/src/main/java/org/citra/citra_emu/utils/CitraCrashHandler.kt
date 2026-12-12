@@ -4,9 +4,12 @@
 
 package org.citra.citra_emu.utils
 
+import android.os.Process
 import android.util.Log
 import org.citra.citra_emu.CitraApplication
 import java.io.File
+import java.io.PrintWriter
+import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -18,6 +21,7 @@ class CitraCrashHandler(
     override fun uncaughtException(thread: Thread, throwable: Throwable) {
         writeException("Uncaught exception", thread, throwable)
         defaultHandler?.takeIf { it !== this }?.uncaughtException(thread, throwable)
+        Process.killProcess(Process.myPid())
     }
 
     companion object {
@@ -30,16 +34,17 @@ class CitraCrashHandler(
             thread: Thread = Thread.currentThread()
         ) {
             try {
-                val context = CitraApplication.appContext
-                val crashLog = File(context.filesDir, "citra_crash_log.txt")
+                val crashLog = File(CitraApplication.appContext.filesDir, "citra_crash_log.txt")
                 val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US)
                     .format(Date())
+                val stackTrace = StringWriter()
+                PrintWriter(stackTrace).use { throwable.printStackTrace(it) }
                 crashLog.appendText(
                     buildString {
                         appendLine("--- $timestamp ---")
                         appendLine("Event: $description")
                         appendLine("Thread: ${thread.name} (id=${thread.id})")
-                        appendLine(throwable.stackTraceToString())
+                        appendLine(stackTrace)
                         appendLine()
                     },
                     Charsets.UTF_8
