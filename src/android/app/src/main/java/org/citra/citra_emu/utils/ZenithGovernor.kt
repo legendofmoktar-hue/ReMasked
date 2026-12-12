@@ -44,6 +44,9 @@ object ZenithGovernor {
     }
 
     fun start(context: Context) {
+        if (!NativeLibrary.isLoaded) {
+            return
+        }
         activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         handler.removeCallbacks(sampler)
         sample()
@@ -63,7 +66,9 @@ object ZenithGovernor {
         strictUntilMs = SystemClock.elapsedRealtime() + 10_000L
         val available = readAvailableMemory()
         currentSnapshot = Snapshot(Tier.STRICT, available, currentSnapshot.fps, false)
-        NativeLibrary.setZenithRuntimeState(Tier.STRICT.ordinal, false, false, true)
+        if (NativeLibrary.isLoaded) {
+            NativeLibrary.setZenithRuntimeState(Tier.STRICT.ordinal, false, false, true)
+        }
     }
 
     private fun sample() {
@@ -89,15 +94,22 @@ object ZenithGovernor {
                 else -> Tier.UNRESTRICTED
             }
         }
-        val stats = if (NativeLibrary.isRunning()) NativeLibrary.getPerfStats() else doubleArrayOf()
+        val stats = if (NativeLibrary.isLoaded && NativeLibrary.isRunning()) {
+            NativeLibrary.getPerfStats()
+        } else {
+            doubleArrayOf()
+        }
         val fps = stats.getOrNull(1) ?: 0.0
         val cpuHeadroom = cpuLoad < 0.5 && tier != Tier.STRICT
         val visualsEnabled = tier != Tier.STRICT && fps > 62.5
         val nextSnapshot = Snapshot(tier, available, fps, cpuHeadroom)
         val previous = currentSnapshot
         currentSnapshot = nextSnapshot
-        if (tier != previous.tier || cpuHeadroom != previous.cpuHeadroom ||
-            visualsEnabled != (previous.tier != Tier.STRICT && previous.fps > 62.5)
+        if (
+            NativeLibrary.isLoaded &&
+            (tier != previous.tier ||
+                cpuHeadroom != previous.cpuHeadroom ||
+                visualsEnabled != (previous.tier != Tier.STRICT && previous.fps > 62.5))
         ) {
             NativeLibrary.setZenithRuntimeState(tier.ordinal, cpuHeadroom, visualsEnabled, false)
         }

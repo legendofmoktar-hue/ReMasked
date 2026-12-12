@@ -64,6 +64,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -316,13 +317,13 @@ class EmulationFragment :
             )
         }
 
-        binding.inGameMenu.getHeaderView(0).apply {
-            val titleView = findViewById<TextView>(R.id.text_game_title)
-            val iconView = findViewById<ImageView>(R.id.game_icon)
-
-            titleView.text = game.title
-
-            GameIconUtils.loadGameIcon(requireActivity(), game, iconView)
+        if (binding.inGameMenu.headerCount > 0) {
+            binding.inGameMenu.getHeaderView(0).apply {
+                val titleView = findViewById<TextView>(R.id.text_game_title) ?: return@apply
+                titleView.text = game.title
+                val iconView = findViewById<ImageView>(R.id.game_icon) ?: return@apply
+                GameIconUtils.loadGameIcon(requireActivity(), game, iconView)
+            }
         }
 
         binding.inGameMenu.setNavigationItemSelectedListener {
@@ -664,7 +665,7 @@ class EmulationFragment :
     }
 
     private fun startZenithStatusUpdates() {
-        viewLifecycleOwner.lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main.immediate) {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     val snapshot = ZenithGovernor.snapshot()
@@ -849,11 +850,13 @@ class EmulationFragment :
         }
     }
 
+    private fun createPopupMenu(anchorId: Int): PopupMenu? {
+        val anchor = binding.inGameMenu.findViewById<View>(anchorId) ?: return null
+        return PopupMenu(requireContext(), anchor)
+    }
+
     private fun showSavestateMenu() {
-        val popupMenu = PopupMenu(
-            requireContext(),
-            binding.inGameMenu.findViewById(R.id.menu_emulation_savestates)
-        )
+        val popupMenu = createPopupMenu(R.id.menu_emulation_savestates) ?: return
 
         popupMenu.menuInflater.inflate(R.menu.menu_savestates, popupMenu.menu)
 
@@ -881,10 +884,7 @@ class EmulationFragment :
         val saveInProgress = NativeLibrary.getSaveStateStatus() ==
             NativeLibrary.SAVESTATE_STATUS_SAVING
 
-        val popupMenu = PopupMenu(
-            requireContext(),
-            binding.inGameMenu.findViewById(R.id.menu_emulation_savestates)
-        )
+        val popupMenu = createPopupMenu(R.id.menu_emulation_savestates) ?: return
 
         popupMenu.menu.apply {
             for (i in 0 until NativeLibrary.SAVESTATE_SLOT_COUNT) {
@@ -932,10 +932,7 @@ class EmulationFragment :
     private fun showLoadStateSubmenu() {
         val savestates = NativeLibrary.getSavestateInfo()
 
-        val popupMenu = PopupMenu(
-            requireContext(),
-            binding.inGameMenu.findViewById(R.id.menu_emulation_savestates)
-        )
+        val popupMenu = createPopupMenu(R.id.menu_emulation_savestates) ?: return
 
         popupMenu.menu.apply {
             for (i in 0 until NativeLibrary.SAVESTATE_SLOT_COUNT) {
@@ -975,10 +972,7 @@ class EmulationFragment :
     }
 
     private fun showOverlayMenu() {
-        val popupMenu = PopupMenu(
-            requireContext(),
-            binding.inGameMenu.findViewById(R.id.menu_overlay_options)
-        )
+        val popupMenu = createPopupMenu(R.id.menu_overlay_options) ?: return
 
         popupMenu.menuInflater.inflate(R.menu.menu_overlay_options, popupMenu.menu)
 
@@ -1157,10 +1151,7 @@ class EmulationFragment :
     }
 
     private fun showAmiiboMenu() {
-        val popupMenu = PopupMenu(
-            requireContext(),
-            binding.inGameMenu.findViewById(R.id.menu_amiibo)
-        )
+        val popupMenu = createPopupMenu(R.id.menu_amiibo) ?: return
 
         popupMenu.menuInflater.inflate(R.menu.menu_amiibo_options, popupMenu.menu)
 
@@ -1206,10 +1197,7 @@ class EmulationFragment :
     }
 
     private fun showLandscapeScreenLayoutMenu() {
-        val popupMenu = PopupMenu(
-            requireContext(),
-            binding.inGameMenu.findViewById(R.id.menu_landscape_screen_layout)
-        )
+        val popupMenu = createPopupMenu(R.id.menu_landscape_screen_layout) ?: return
 
         popupMenu.menuInflater.inflate(R.menu.menu_landscape_screen_layout, popupMenu.menu)
 
@@ -1278,10 +1266,7 @@ class EmulationFragment :
     }
 
     private fun showPortraitScreenLayoutMenu() {
-        val popupMenu = PopupMenu(
-            requireContext(),
-            binding.inGameMenu.findViewById(R.id.menu_portrait_screen_layout)
-        )
+        val popupMenu = createPopupMenu(R.id.menu_portrait_screen_layout) ?: return
 
         popupMenu.menuInflater.inflate(R.menu.menu_portrait_screen_layout, popupMenu.menu)
 
@@ -1337,10 +1322,7 @@ class EmulationFragment :
     }
 
     private fun showSecondaryScreenLayoutMenu() {
-        val popupMenu = PopupMenu(
-            requireContext(),
-            binding.inGameMenu.findViewById(R.id.menu_secondary_screen_layout)
-        )
+        val popupMenu = createPopupMenu(R.id.menu_secondary_screen_layout) ?: return
         popupMenu.menuInflater.inflate(R.menu.menu_secondary_screen_layout, popupMenu.menu)
 
         var selectedLayout = IntSetting.SECONDARY_DISPLAY_LAYOUT.int

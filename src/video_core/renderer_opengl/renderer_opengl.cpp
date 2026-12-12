@@ -458,6 +458,10 @@ void RendererOpenGL::ReloadShader(Settings::StereoRenderOption render_3d) {
                       std::string{HostShaders::OPENGL_PRESENT_FRAG};
         shader.Create(HostShaders::OPENGL_PRESENT_VERT, shader_data);
     }
+    if (shader.handle == 0) {
+        LOG_ERROR(Render_OpenGL, "Pass-through post-processing shader failed to compile");
+        return;
+    }
     state.draw.shader_program = shader.handle;
     state.Apply();
     uniform_modelview_matrix = glGetUniformLocation(shader.handle, "modelview_matrix");
