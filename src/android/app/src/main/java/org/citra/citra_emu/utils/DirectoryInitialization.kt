@@ -88,7 +88,7 @@ object DirectoryInitialization {
             if (!DekuiAndroidSetup.installDefaults(context, fallbackUri)) {
                 throw IOException("Could not install defaults in internal storage")
             }
-            true
+            return true
         } catch (e: Exception) {
             Log.error("[DirectoryInitialization] Internal storage initialization failed: ${e.message}")
             false
