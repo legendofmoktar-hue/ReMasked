@@ -76,7 +76,6 @@ class CitraApplication : Application() {
                 ZenithGovernor.start(this)
             } catch (e: Throwable) {
                 CitraCrashHandler.writeException("ZenithGovernor.start failed", e)
-                throw e
             }
         }
     }

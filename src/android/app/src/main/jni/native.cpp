@@ -583,9 +583,11 @@ jintArray Java_org_citra_citra_1emu_NativeLibrary_pollDekuiSettings([[maybe_unus
 #endif
 }
 
-void Java_org_citra_citra_1emu_NativeLibrary_setReMaskedTouchHud(JNIEnv* env,jclass,jfloatArray values,jboolean enabled) {
-    MM3D::TouchHud::State next;
+void Java_org_citra_citra_1emu_NativeLibrary_setReMaskedTouchHud(
+    [[maybe_unused]] JNIEnv* env, jclass, [[maybe_unused]] jfloatArray values,
+    [[maybe_unused]] jboolean enabled) {
 #ifdef ENABLE_MM3D_PRESENTATION
+    MM3D::TouchHud::State next;
     if(enabled&&window&&values&&env->GetArrayLength(values)==30){
         std::array<jfloat,30> data{};env->GetFloatArrayRegion(values,0,30,data.data());
         const auto& layout=window->GetFramebufferLayout();const auto& top=layout.top_screen;
@@ -596,8 +598,8 @@ void Java_org_citra_citra_1emu_NativeLibrary_setReMaskedTouchHud(JNIEnv* env,jcl
             float(layout.width),float(layout.height),float(top.left),float(top.top),
             float(top.GetWidth()),float(top.GetHeight()),MM3D::Widescreen::Active());
     }
-#endif
     MM3D::TouchHud::Publish(next);
+#endif
 }
 
 void Java_org_citra_citra_1emu_NativeLibrary_closeDekuiSettings(JNIEnv*, jclass) {

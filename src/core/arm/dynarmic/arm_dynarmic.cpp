@@ -94,6 +94,7 @@
 #include <condition_variable>
 #include <dynarmic/interface/A32/a32.h>
 #include <fstream>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -147,10 +148,7 @@ std::atomic<u64> zenith_cache_generation{0};
 
 class JitTransitionProfile {
 public:
-    JitTransitionProfile() {
-        Load();
-        worker = std::thread([this] { Worker(); });
-    }
+    JitTransitionProfile() = default;
 
     ~JitTransitionProfile() {
         {
@@ -168,6 +166,10 @@ public:
         if (from == to) {
             return;
         }
+        std::call_once(initialization, [this] {
+            Load();
+            worker = std::thread([this] { Worker(); });
+        });
         {
             std::lock_guard lock{mutex};
             const u64 transition = (static_cast<u64>(from) << 32) | to;
@@ -253,11 +255,18 @@ private:
     bool dirty{};
     bool stopping{};
     std::thread worker;
+    std::once_flag initialization;
 };
 
-JitTransitionProfile& GetJitTransitionProfile() {
-    static JitTransitionProfile profile;
-    return profile;
+JitTransitionProfile* GetJitTransitionProfile() {
+    static std::unique_ptr<JitTransitionProfile> profile = [] {
+        try {
+            return std::unique_ptr<JitTransitionProfile>{new JitTransitionProfile};
+        } catch (...) {
+            return std::unique_ptr<JitTransitionProfile>{};
+        }
+    }();
+    return profile.get();
 }
 
 } // namespace
@@ -1830,7 +1839,14 @@ void ARM_Dynarmic::Run() {
     {
         jit->Run();
     }
-    GetJitTransitionProfile().Observe(pc_before_run, jit->Regs()[15]);
+    try {
+        auto* profile = GetJitTransitionProfile();
+        if (profile) {
+            profile->Observe(pc_before_run, jit->Regs()[15]);
+        }
+    } catch (...) {
+        // Ignore profile errors, do not crash the emulator.
+    }
 #ifdef ENABLE_MM3D_PRESENTATION
     if (MM3D::NotebookInspector::enabled.load() && current_page_table) {
         struct Pages {
