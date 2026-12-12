@@ -66,10 +66,15 @@ object DirectoryInitialization {
 
     private fun initializeUserDirectory(): Boolean {
         val selectedUri = try {
-            Uri.parse(userPath.orEmpty())
+            val path = userPath
+            if (path.isNullOrBlank()) {
+                useInternalStorage()
+            } else {
+                Uri.parse(path)
+            }
         } catch (e: Exception) {
             Log.error("[DirectoryInitialization] Invalid user directory URI: ${e.message}")
-            Uri.EMPTY
+            useInternalStorage()
         }
 
         try {
