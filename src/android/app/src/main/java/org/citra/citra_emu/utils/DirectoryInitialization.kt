@@ -77,7 +77,7 @@ object DirectoryInitialization {
             if (!DekuiAndroidSetup.installDefaults(context, selectedUri)) {
                 throw IOException("Could not install user directory defaults")
             }
-            return true
+            true
         } catch (e: Exception) {
             Log.error("[DirectoryInitialization] Falling back to internal storage: ${e.message}")
         }
@@ -88,7 +88,7 @@ object DirectoryInitialization {
             if (!DekuiAndroidSetup.installDefaults(context, fallbackUri)) {
                 throw IOException("Could not install defaults in internal storage")
             }
-            return true
+            true
         } catch (e: Exception) {
             Log.error("[DirectoryInitialization] Internal storage initialization failed: ${e.message}")
             false
@@ -156,7 +156,7 @@ object DirectoryInitialization {
             Log.error("[DirectoryInitialization] Cannot use selected user directory: ${e.message}")
             useInternalStorage()
         }
-        true
+        return true
     }
 
     private fun copyAsset(asset: String, output: File, overwrite: Boolean, context: Context) {
