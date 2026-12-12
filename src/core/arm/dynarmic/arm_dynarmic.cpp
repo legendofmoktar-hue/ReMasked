@@ -95,6 +95,7 @@
 #include <dynarmic/interface/A32/a32.h>
 #include <fstream>
 #include <mutex>
+#include <string>
 #include <thread>
 #include <unordered_map>
 #include <dynarmic/interface/optimization_flags.h>

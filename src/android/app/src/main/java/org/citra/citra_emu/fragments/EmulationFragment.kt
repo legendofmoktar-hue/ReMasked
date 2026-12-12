@@ -685,7 +685,6 @@ class EmulationFragment :
     private fun showCopyTextSheet() {
         val context = requireContext()
         val dialog = BottomSheetDialog(context)
-        // TODO: capture the paused SurfaceView with PixelCopy, run on-device OCR, then enable Copy.
         val density = resources.displayMetrics.density
         val spacing = (24 * density).toInt()
         val content = LinearLayout(context).apply {
