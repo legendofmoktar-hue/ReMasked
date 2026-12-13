@@ -191,6 +191,12 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 # Loaded from shaders if render_3d is off or side by side.
 )") DECLARE_KEY(pp_shader_name) BOOST_HANA_STRING(R"(
 
+# Shader uniform slots used by post-processing shaders.
+)") DECLARE_KEY(shader_uniform_slot_0) BOOST_HANA_STRING(R"(
+)") DECLARE_KEY(shader_uniform_slot_1) BOOST_HANA_STRING(R"(
+)") DECLARE_KEY(shader_uniform_slot_2) BOOST_HANA_STRING(R"(
+)") DECLARE_KEY(shader_uniform_slot_3) BOOST_HANA_STRING(R"(
+
 # The name of the shader to apply when render_3d is anaglyph.
 # Loaded from shaders/anaglyph
 )") DECLARE_KEY(anaglyph_shader_name) BOOST_HANA_STRING(R"(
@@ -237,6 +243,9 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 # 4: Hybrid
 # 5: Custom Layout
 )") DECLARE_KEY(layout_option) BOOST_HANA_STRING(R"(
+
+# Enables the custom screen layout.
+)") DECLARE_KEY(custom_layout_enabled) BOOST_HANA_STRING(R"(
 
 # Whether or not the screens should be rotated upright
 # 0 (default): Not rotated, 1: Rotated upright
