@@ -19,7 +19,7 @@ class CitraCrashHandler(
         Thread.getDefaultUncaughtExceptionHandler()
 ) : Thread.UncaughtExceptionHandler {
     override fun uncaughtException(thread: Thread, throwable: Throwable) {
-        writeException("Uncaught exception", thread, throwable)
+        writeException("Uncaught exception", throwable, thread)
         defaultHandler?.takeIf { it !== this }?.uncaughtException(thread, throwable)
         Process.killProcess(Process.myPid())
     }
