@@ -1303,14 +1303,17 @@ jdoubleArray Java_org_citra_citra_1emu_NativeLibrary_getPerfStats(JNIEnv* env,
 }
 
 void Java_org_citra_citra_1emu_NativeLibrary_setZenithRuntimeState(
-    [[maybe_unused]] JNIEnv* env, [[maybe_unused]] jobject obj, jint tier, jboolean cpu_headroom,
-    jboolean visuals_enabled, jboolean flush_jit_cache) {
+    [[maybe_unused]] JNIEnv* env, [[maybe_unused]] jobject obj, jint tier,
+    jboolean visuals_enabled) {
     const u32 safe_tier = static_cast<u32>(std::clamp(tier, 0, 2));
     constexpr std::array<u32, 3> resolution_scales{1, 2, 3};
     VideoCore::SetZenithResolutionScale(resolution_scales[safe_tier]);
     VideoCore::SetZenithVisualsEnabled(visuals_enabled == JNI_TRUE);
-    Core::ARM_Dynarmic::SetZenithRuntimeState(safe_tier, cpu_headroom == JNI_TRUE,
-                                             flush_jit_cache == JNI_TRUE);
+}
+
+void Java_org_citra_citra_1emu_NativeLibrary_setJitTransitionProfileEnabled(
+    [[maybe_unused]] JNIEnv* env, [[maybe_unused]] jobject obj, jboolean enabled) {
+    Core::ARM_Dynarmic::SetJitTransitionProfileEnabled(enabled == JNI_TRUE);
 }
 
 void Java_org_citra_citra_1emu_NativeLibrary_run__Ljava_lang_String_2(JNIEnv* env,

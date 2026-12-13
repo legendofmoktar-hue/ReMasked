@@ -142,9 +142,7 @@ namespace Core {
 
 namespace {
 
-std::atomic<u32> zenith_memory_tier{2};
-std::atomic_bool zenith_cpu_headroom{false};
-std::atomic<u64> zenith_cache_generation{0};
+std::atomic_bool jit_transition_profile_enabled{false};
 
 class JitTransitionProfile {
 public:
@@ -159,11 +157,17 @@ public:
         if (worker.joinable()) {
             worker.join();
         }
-        Persist();
+        try {
+            Persist();
+        } catch (...) {
+            LOG_ERROR(Core_ARM11, "Unable to save Zenith JIT profile during shutdown.");
+        }
     }
 
     void Observe(u32 from, u32 to) {
         if (from == to) {
+            std::lock_guard lock{mutex};
+            last_execution = std::chrono::steady_clock::now();
             return;
         }
         std::call_once(initialization, [this] {
@@ -226,6 +230,10 @@ private:
             output << static_cast<u32>(transition >> 32) << ' '
                    << static_cast<u32>(transition) << ' ' << count << '\n';
         }
+        output.flush();
+        if (!output) {
+            LOG_ERROR(Core_ARM11, "Unable to finish saving Zenith JIT profile to {}.", ProfilePath());
+        }
     }
 
     void Worker() {
@@ -236,12 +244,15 @@ private:
                 break;
             }
             const auto idle_for = std::chrono::steady_clock::now() - last_execution;
-            if (!dirty || !zenith_cpu_headroom.load(std::memory_order_relaxed) ||
-                idle_for < IDLE_WINDOW) {
+            if (!dirty || idle_for < IDLE_WINDOW) {
                 continue;
             }
             lock.unlock();
-            Persist();
+            try {
+                Persist();
+            } catch (...) {
+                LOG_ERROR(Core_ARM11, "Unable to save Zenith JIT profile.");
+            }
             lock.lock();
             // TODO: Dynarmic has no thread-safe guest-block precompile API; never execute guest
             // instructions from this worker as an AOT substitute.
@@ -1783,12 +1794,8 @@ ARM_Dynarmic::~ARM_Dynarmic() = default;
 
 MICROPROFILE_DEFINE(ARM_Jit, "ARM JIT", "ARM JIT", MP_RGB(255, 64, 64));
 
-void ARM_Dynarmic::SetZenithRuntimeState(u32 tier, bool cpu_headroom, bool flush_cache) {
-    zenith_memory_tier.store(std::min(tier, 2U), std::memory_order_relaxed);
-    zenith_cpu_headroom.store(cpu_headroom, std::memory_order_relaxed);
-    if (flush_cache) {
-        zenith_cache_generation.fetch_add(1, std::memory_order_release);
-    }
+void ARM_Dynarmic::SetJitTransitionProfileEnabled(bool enabled) {
+    jit_transition_profile_enabled.store(enabled, std::memory_order_relaxed);
 }
 
 void ARM_Dynarmic::Run() {
@@ -1796,19 +1803,6 @@ void ARM_Dynarmic::Run() {
     MICROPROFILE_SCOPE(ARM_Jit);
     if (break_flag) [[unlikely]] {
         return;
-    }
-
-    const u64 cache_generation = zenith_cache_generation.load(std::memory_order_acquire);
-    if (local_zenith_cache_generation != cache_generation) {
-#ifdef ENABLE_MM3D_PRESENTATION
-        for (const auto& entry : camera_other_jits) {
-            entry.second->ClearCache();
-        }
-#endif
-        for (const auto& entry : jits) {
-            entry.second->ClearCache();
-        }
-        local_zenith_cache_generation = cache_generation;
     }
 
     const u32 pc_before_run = jit->Regs()[15];
@@ -1839,13 +1833,15 @@ void ARM_Dynarmic::Run() {
     {
         jit->Run();
     }
-    try {
-        auto* profile = GetJitTransitionProfile();
-        if (profile) {
-            profile->Observe(pc_before_run, jit->Regs()[15]);
+    if (jit_transition_profile_enabled.load(std::memory_order_relaxed)) {
+        try {
+            auto* profile = GetJitTransitionProfile();
+            if (profile) {
+                profile->Observe(pc_before_run, jit->Regs()[15]);
+            }
+        } catch (...) {
+            // Profiling failures must not affect emulation.
         }
-    } catch (...) {
-        // Ignore profile errors, do not crash the emulator.
     }
 #ifdef ENABLE_MM3D_PRESENTATION
     if (MM3D::NotebookInspector::enabled.load() && current_page_table) {
@@ -2056,10 +2052,9 @@ void ARM_Dynarmic::ServeBreak([[maybe_unused]] int signal) {
 std::unique_ptr<Dynarmic::A32::Jit> ARM_Dynarmic::MakeJit() {
     Dynarmic::A32::UserConfig config;
     config.callbacks = cb.get();
-    constexpr std::array<std::size_t, 3> jit_cache_sizes{
-        32 * 1024 * 1024, 64 * 1024 * 1024, 128 * 1024 * 1024};
-    const std::size_t kJitCodeCacheSize = jit_cache_sizes[zenith_memory_tier.load(
-        std::memory_order_relaxed)];
+    // Dynarmic applies this capacity when constructing a JIT; changing runtime
+    // tiers cannot resize an existing code cache.
+    constexpr std::size_t kJitCodeCacheSize = 128 * 1024 * 1024;
     config.code_cache_size = kJitCodeCacheSize;
     config.optimizations |= Dynarmic::OptimizationFlag::FastDispatch;
     config.optimizations |= Dynarmic::OptimizationFlag::BlockLinking;

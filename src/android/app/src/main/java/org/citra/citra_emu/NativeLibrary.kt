@@ -241,10 +241,11 @@ object NativeLibrary {
 
     external fun setZenithRuntimeState(
         tier: Int,
-        cpuHeadroom: Boolean,
-        visualsEnabled: Boolean,
-        flushJitCache: Boolean
+        visualsEnabled: Boolean
     )
+
+    /** Enables diagnostic JIT transition profiling; disabled by default. */
+    external fun setJitTransitionProfileEnabled(enabled: Boolean)
 
     /**
      * Notifies the core emulation that the layout should be updated
